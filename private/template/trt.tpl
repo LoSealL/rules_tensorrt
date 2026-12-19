@@ -45,6 +45,14 @@ trt_patch = %{TENSORRT_PATCH_VERSION}
 
 [cc_import(
     name = lib + "_linux",
+    shared_library = ":lib{}.so".format(lib),
+    target_compatible_with = ["@platforms//os:linux"],
+) for lib in trt_libs]
+
+# Versioned SONAME alias keeps the runtime rpath resolvable when linked
+# through the unversioned lib<name>.so above.
+[cc_import(
+    name = lib + "_linux_soname",
     shared_library = ":lib{}.so.{}".format(lib, trt_major),
     target_compatible_with = ["@platforms//os:linux"],
 ) for lib in trt_libs]
@@ -56,7 +64,10 @@ trt_patch = %{TENSORRT_PATCH_VERSION}
     visibility = ["//visibility:public"],
     deps = ["@rules_cuda//cuda:runtime"] + select({
         "@platforms//os:windows": [":{}_win32".format(lib)],
-        "//conditions:default": [":{}_linux".format(lib)],
+        "//conditions:default": [
+            ":{}_linux".format(lib),
+            ":{}_linux_soname".format(lib),
+        ],
     }),
 ) for lib in trt_libs]
 
