@@ -114,10 +114,14 @@ def _mapping_libs(ctx, lib_path, search_paths, resources, versions):
         elif "linux" in ctx.os.name.lower():
             lib_file = lib_path.get_child("lib{}.so.{}".format(lib, major))
             specific_lib_file = lib_path.get_child("lib{}.so.{}.{}.{}".format(lib, major, minor, patch))
-            if lib_file.exists:
-                ctx.symlink(lib_file, lib_file.basename)
-            elif specific_lib_file.exists:
-                ctx.symlink(specific_lib_file, specific_lib_file.basename)
+            source_lib = lib_file if lib_file.exists else specific_lib_file
+            if source_lib.exists:
+                # rules_rust derives -l<lib> from the artifact basename and only
+                # looks for lib<lib>.so; keep the SONAME aliases for rpath.
+                ctx.symlink(source_lib, "lib{}.so".format(lib))
+                ctx.symlink(source_lib, "lib{}.so.{}".format(lib, major))
+                if specific_lib_file.exists:
+                    ctx.symlink(source_lib, specific_lib_file.basename)
             else:
                 missing_libs.append(lib)
         else:
